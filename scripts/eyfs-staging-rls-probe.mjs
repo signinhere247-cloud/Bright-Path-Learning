@@ -1,5 +1,4 @@
 // Staging-only executable RLS probe. Never run against production.
-import {createClient} from '@supabase/supabase-js';
 const required=['EYFS_STAGING_URL','EYFS_STAGING_ANON_KEY','EYFS_STAGING_PARENT_A_JWT','EYFS_STAGING_PARENT_B_JWT','EYFS_STAGING_PARENT_A_ID','EYFS_STAGING_CHILD_A_KEY'];
 const missing=required.filter(k=>!process.env[k]);
 if(missing.length){console.error('SKIPPED: staging probe requires '+missing.join(', '));process.exitCode=2;}
@@ -11,6 +10,7 @@ else {
  } else if(e.EYFS_STAGING_PARENT_A_JWT===e.EYFS_STAGING_PARENT_B_JWT){
   console.error('REFUSED: parent sessions must differ');process.exitCode=2;
  } else {
+  const {createClient}=await import('@supabase/supabase-js');
   const client=jwt=>createClient(url.toString(),e.EYFS_STAGING_ANON_KEY,{global:{headers:{Authorization:'Bearer '+jwt}},auth:{persistSession:false,autoRefreshToken:false}});
   const a=client(e.EYFS_STAGING_PARENT_A_JWT),b=client(e.EYFS_STAGING_PARENT_B_JWT);
   const filter=q=>q.eq('parent_id',e.EYFS_STAGING_PARENT_A_ID).eq('profile_key',e.EYFS_STAGING_CHILD_A_KEY);
