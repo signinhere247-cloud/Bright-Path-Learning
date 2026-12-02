@@ -14,10 +14,19 @@ export async function cloudClient(){
 export async function parentAccount(){
  const client=await cloudClient();const {data,error}=await client.auth.getUser();if(error)throw Error('Unable to verify the parent session. Please sign in again.');return data.user;
 }
-export async function requestParentLink(email){
+export async function parentPasswordAction(action,email,password,clientOverride){
  if(!validParentEmail(email))throw Error('Enter a valid parent email address.');
- const client=await cloudClient();const {error}=await client.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname,shouldCreateUser:true}});
- if(error)throw Error('Unable to send the sign-in link. Please try again.');
+ if(!['login','register','reset'].includes(action))throw Error('Invalid account action.');
+ if(action!=='reset'&&(typeof password!=='string'||!password.length||(action==='register'&&password.length<12)))throw Error('Enter your password. New passwords need at least 12 characters.');
+ const client=clientOverride||await cloudClient();
+ const result=action==='login'?await client.auth.signInWithPassword({email,password}):action==='register'?await client.auth.signUp({email,password}):await client.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+ if(result.error)throw Error('Account request could not be completed. Check your details or try again later.');
+ return action==='login'?Boolean(result.data?.session):true;
+}
+export async function updateParentPassword(password){
+ if(typeof password!=='string'||password.length<12)throw Error('New passwords need at least 12 characters.');
+ const client=await cloudClient();const {error}=await client.auth.updateUser({password});
+ if(error)throw Error('Password update failed. Open a fresh recovery link and try again.');
 }
 export async function signOutParent(){const client=await cloudClient();const {error}=await client.auth.signOut();if(error)throw Error('Sign-out failed. Please try again.');}
 /** Read-only preflight. No local progress is sent to the cloud. */
