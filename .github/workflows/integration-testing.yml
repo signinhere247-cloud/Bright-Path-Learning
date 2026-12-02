@@ -1,0 +1,27 @@
+name: BrightPath isolated integration validation
+on:
+  push:
+    branches: [brightpath-integration-testing]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: brightpath-integration-testing
+  cancel-in-progress: true
+jobs:
+  validate:
+    if: github.ref == 'refs/heads/brightpath-integration-testing'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Regression tests
+        run: npm test
+      - name: Production build
+        if: success() || failure()
+        run: npm run build
