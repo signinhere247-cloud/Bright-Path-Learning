@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {petShopSummary} from '../src/dashboard-pets.js';
+const catalog=[{id:'cat',name:'Cat',price:80},{id:'dog',name:'Dog',price:80},{id:'chair',name:'Chair',price:45},{id:'bed',name:'Bed',price:90}];
+test('pet summary preserves save and excludes owned rewards and second pets',()=>{const save={pet:'cat',petName:'Lumi',petMood:92,coins:100,inventory:['chair']};const before=JSON.stringify(save);const result=petShopSummary(save,catalog);assert.equal(result.name,'Lumi');assert.equal(result.mood,92);assert.deepEqual(result.items.map(i=>i.available),[false,false,false,true]);assert.equal(JSON.stringify(save),before)});
+test('unadopted pet and insufficient coins are accurately reflected',()=>{const result=petShopSummary({coins:50,inventory:[]},catalog);assert.equal(result.adopted,false);assert.equal(result.mood,null);assert.deepEqual(result.items.map(i=>i.available),[false,false,true,false])});
